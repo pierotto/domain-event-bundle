@@ -1,0 +1,12 @@
+services:
+
+    _defaults:
+        autowire: TRUE
+        autoconfigure: TRUE
+
+    Pierotto\DomainEventBundle\Event\Subscriber\DomainEventSubscriber:
+        tags: { name: 'doctrine.event_subscriber' }
+
+    Pierotto\DomainEventBundle\Service\Localization:
+        arguments:
+            $fallbackLocale: '%kernel.default_locale%'

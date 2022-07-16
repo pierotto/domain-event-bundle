@@ -1,0 +1,120 @@
+<?php declare(strict_types = 1);
+
+namespace Pierotto\DomainEventBundle\Event\Subscriber;
+
+class DomainEventSubscriber implements \Doctrine\Bundle\DoctrineBundle\EventSubscriber\EventSubscriberInterface
+{
+
+	/**
+	 * @var \Pierotto\DomainEventBundle\Entity\AggregateRoot[]
+	 */
+	private array $entities = [];
+
+
+	public function __construct(
+		private readonly \Doctrine\ORM\EntityManagerInterface $entityManager,
+		private readonly \Pierotto\DomainEventBundle\Service\Localization $localization,
+		private readonly \Symfony\Component\EventDispatcher\EventDispatcherInterface $eventDispatcher
+	)
+	{
+
+	}
+
+
+	/**
+	 * @return array<string>
+	 */
+	public function getSubscribedEvents(): array
+	{
+		return [
+			\Doctrine\ORM\Events::postPersist,
+			\Doctrine\ORM\Events::postRemove,
+			\Doctrine\ORM\Events::postUpdate,
+			\Doctrine\ORM\Events::postFlush,
+		];
+	}
+
+
+	public function postPersist(
+		\Doctrine\Persistence\Event\LifecycleEventArgs $event
+	): void
+	{
+		$entity = $event->getObject();
+
+		if ( ! $entity instanceof \Pierotto\DomainEventBundle\Entity\AggregateRoot) {
+			return;
+		}
+
+		$entity->callPostPersistEvents();
+		$this->keepAggregateRoots($entity);
+	}
+
+
+	public function postUpdate(
+		\Doctrine\Persistence\Event\LifecycleEventArgs $event
+	): void
+	{
+		$entity = $event->getObject();
+
+		if ( ! $entity instanceof \Pierotto\DomainEventBundle\Entity\AggregateRoot) {
+			return;
+		}
+
+		$entity->callPostUpdateEvents();
+		$this->keepAggregateRoots($entity);
+	}
+
+
+	public function postRemove(
+		\Doctrine\Persistence\Event\LifecycleEventArgs $event
+	): void
+	{
+		$entity = $event->getObject();
+
+		if ( ! $entity instanceof \Pierotto\DomainEventBundle\Entity\AggregateRoot) {
+			return;
+		}
+
+		$entity->callPostRemoveEvents();
+		$this->keepAggregateRoots($entity);
+	}
+
+
+	public function postFlush(
+		\Doctrine\ORM\Event\PostFlushEventArgs $event
+	): void
+	{
+		foreach ($this->entities as $entity) {
+
+			/** @var array<string, mixed> $changeSet */
+			$changeSet = $this->entityManager->getUnitOfWork()->getEntityChangeSet($entity);
+
+			foreach ($entity->popEvents() as $domainEvent) {
+
+				$emittedDomainEvent = new \Pierotto\DomainEventBundle\Event\EmittedDomainEvent(
+					$domainEvent->getId(),
+					$domainEvent->getEventName(),
+					$domainEvent->getOccurredOn(),
+					$this->localization->getLocale(),
+					$changeSet
+				);
+
+				$this->eventDispatcher->dispatch(
+					$emittedDomainEvent,
+					\Pierotto\DomainEventBundle\Event\EmittedDomainEvent::NAME
+				);
+			}
+		}
+
+		$this->entities = [];
+	}
+
+
+	private function keepAggregateRoots(
+		\Pierotto\DomainEventBundle\Entity\AggregateRoot $entity
+	): void
+	{
+		$this->entities[] = $entity;
+	}
+
+}
