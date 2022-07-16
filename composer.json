@@ -1,0 +1,25 @@
+{
+	"name": "pierotto/domain-event-bundle",
+	"description": "An extension for Symfony, enabling the use of domain events, triggered after specific changes.",
+	"keywords": ["doctrine", "symfony", "domain events"],
+	"type": "symfony-bundle",
+	"license": "MIT",
+	"authors": [
+		{
+			"name": "Petr Gala"
+		}
+	],
+	"require": {
+		"php": ">=8.1",
+		"symfony/dependency-injection": "^6.0",
+		"symfony/event-dispatcher": "^6.0",
+		"symfony/config": "^6.0",
+		"doctrine/orm": "^2.12",
+		"doctrine/doctrine-bundle": "^2.6"
+	},
+	"autoload": {
+		"psr-4": {
+			"Pierotto\\DomainEventBundle\\": "src/"
+		}
+	}
+}
