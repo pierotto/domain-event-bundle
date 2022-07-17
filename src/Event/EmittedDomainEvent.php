@@ -54,4 +54,13 @@ class EmittedDomainEvent extends \Symfony\Contracts\EventDispatcher\Event
 		return $this->properties;
 	}
 
+
+	/**
+	 * @internal
+	 */
+	public function getHash(): string
+	{
+		return \sha1(\sprintf('%d-%s', $this->id, $this->eventName));
+	}
+
 }
