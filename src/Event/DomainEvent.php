@@ -6,7 +6,7 @@ class DomainEvent
 {
 
 	public function __construct(
-		private readonly int $id,
+		private readonly \Pierotto\DomainEventBundle\Entity\AggregateRoot $entity,
 		private readonly string $eventName,
 		private readonly \DateTimeImmutable $occurredOn = new \DateTimeImmutable()
 	)
@@ -20,9 +20,9 @@ class DomainEvent
 	}
 
 
-	public function getId(): int
+	public function getEntity(): \Pierotto\DomainEventBundle\Entity\AggregateRoot
 	{
-		return $this->id;
+		return $this->entity;
 	}
 
 

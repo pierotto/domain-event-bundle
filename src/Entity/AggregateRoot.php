@@ -23,6 +23,9 @@ abstract class AggregateRoot
 	}
 
 
+	abstract public function getId(): int;
+
+
 	public function callPostUpdateEvents(): void
 	{
 
@@ -42,12 +45,12 @@ abstract class AggregateRoot
 
 
 	final protected function raise(
-		int $id,
+		\Pierotto\DomainEventBundle\Entity\AggregateRoot $entity,
 		string $eventName
 	): void
 	{
 		$this->events[] = new \Pierotto\DomainEventBundle\Event\DomainEvent(
-			$id,
+			$entity,
 			$eventName
 		);
 	}
