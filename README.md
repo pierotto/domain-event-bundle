@@ -27,7 +27,8 @@ public function registerBundles(): array
 
 To use the domain event system, extend your entity with AggregateRoot. 
 To raise a domain event from your entity, use the `raise` method. 
-This method expects an entity ID and a globally unique event name.
+This method expects an entity reference (self or another entity with AggregateRoot 
+parent) and a globally unique event name.
 
 ```php
 <?php
@@ -38,12 +39,15 @@ class Page extends \Pierotto\DomainEventBundle\Entity\AggregateRoot
     public function setName(string $name): void
     {
         $this->name = $name;
-        $this->raise($this->id, 'PageNameChanged');
+        $this->raise($this, 'PageNameChanged');
     }
 }
 ```
 
-The event informations are collected into EmittedDomainEvent which contains entity changeset. The EmittedDomainEvent is dispatched at the end of transaction once your entity has been flushed and all the changes are projected into database.
+The event informations are collected into EmittedDomainEvent which contains 
+entity changeset. The EmittedDomainEvent is dispatched at the end of 
+transaction once your entity has been flushed and all the changes are 
+projected into database.
 
 
 ### Listening to domain events using a subscriber
