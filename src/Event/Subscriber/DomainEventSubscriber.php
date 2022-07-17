@@ -10,6 +10,11 @@ class DomainEventSubscriber implements \Doctrine\Bundle\DoctrineBundle\EventSubs
 	 */
 	private array $entities = [];
 
+	/**
+	 * @var array<string>
+	 */
+	private array $dispatchedEvents = [];
+
 
 	public function __construct(
 		private readonly \Doctrine\ORM\EntityManagerInterface $entityManager,
@@ -99,14 +104,21 @@ class DomainEventSubscriber implements \Doctrine\Bundle\DoctrineBundle\EventSubs
 					$changeSet
 				);
 
+				if (\in_array($emittedDomainEvent->getHash(), $this->dispatchedEvents, TRUE)) {
+					continue;
+				}
+
 				$this->eventDispatcher->dispatch(
 					$emittedDomainEvent,
 					\Pierotto\DomainEventBundle\Event\EmittedDomainEvent::NAME
 				);
+
+				$this->dispatchedEvents[] = $emittedDomainEvent->getHash();
 			}
 		}
 
 		$this->entities = [];
+		$this->dispatchedEvents = [];
 	}
 
 
