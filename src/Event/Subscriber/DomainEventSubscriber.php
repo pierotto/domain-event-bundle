@@ -92,7 +92,7 @@ class DomainEventSubscriber implements \Doctrine\Bundle\DoctrineBundle\EventSubs
 			foreach ($entity->popEvents() as $domainEvent) {
 
 				$emittedDomainEvent = new \Pierotto\DomainEventBundle\Event\EmittedDomainEvent(
-					$domainEvent->getEntity()->getId(),
+					$domainEvent->getEntity()->hasId() ? $domainEvent->getEntity()->getId() : NULL,
 					$domainEvent->getEventName(),
 					$domainEvent->getOccurredOn(),
 					$this->localization->getLocale(),
