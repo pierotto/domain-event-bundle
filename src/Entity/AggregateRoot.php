@@ -26,6 +26,9 @@ abstract class AggregateRoot
 	abstract public function getId(): int;
 
 
+	abstract public function hasId(): bool;
+
+
 	public function callPostUpdateEvents(): void
 	{
 

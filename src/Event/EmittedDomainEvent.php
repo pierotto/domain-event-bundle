@@ -12,7 +12,7 @@ class EmittedDomainEvent extends \Symfony\Contracts\EventDispatcher\Event
 	 * @param array<mixed> $properties
 	 */
 	public function __construct(
-		private readonly int $id,
+		private readonly ?int $id,
 		private readonly string $eventName,
 		private readonly \DateTimeImmutable $occurredOn,
 		private readonly string $locale,
@@ -22,7 +22,7 @@ class EmittedDomainEvent extends \Symfony\Contracts\EventDispatcher\Event
 	}
 
 
-	public function getId(): int
+	public function getId(): ?int
 	{
 		return $this->id;
 	}
