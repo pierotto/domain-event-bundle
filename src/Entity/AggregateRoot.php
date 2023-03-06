@@ -47,14 +47,19 @@ abstract class AggregateRoot
 	}
 
 
+	/**
+	 * @param array<mixed> $data
+	 */
 	final protected function raise(
 		\Pierotto\DomainEventBundle\Entity\AggregateRoot $entity,
-		string $eventName
+		string $eventName,
+		array $data = []
 	): void
 	{
 		$this->events[] = new \Pierotto\DomainEventBundle\Event\DomainEvent(
 			$entity,
-			$eventName
+			$eventName,
+			$data
 		);
 	}
 
