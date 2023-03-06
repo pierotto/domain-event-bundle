@@ -10,13 +10,15 @@ class EmittedDomainEvent extends \Symfony\Contracts\EventDispatcher\Event
 
 	/**
 	 * @param array<mixed> $properties
+	 * @param array<mixed> $data
 	 */
 	public function __construct(
 		private readonly ?int $id,
 		private readonly string $eventName,
 		private readonly \DateTimeImmutable $occurredOn,
 		private readonly string $locale,
-		private readonly array $properties
+		private readonly array $properties,
+		private readonly array $data
 	)
 	{
 	}
@@ -56,11 +58,26 @@ class EmittedDomainEvent extends \Symfony\Contracts\EventDispatcher\Event
 
 
 	/**
+	 * @return array<mixed>
+	 */
+	public function getData(): array
+	{
+		return $this->data;
+	}
+
+
+	/**
 	 * @internal
 	 */
 	public function getHash(): string
 	{
-		return \sha1(\sprintf('%d-%s', $this->id, $this->eventName));
+		return \sha1(
+			\serialize([
+				$this->id,
+				$this->eventName,
+				$this->data,
+			])
+		);
 	}
 
 }

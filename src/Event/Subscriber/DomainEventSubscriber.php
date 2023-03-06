@@ -101,7 +101,8 @@ class DomainEventSubscriber implements \Doctrine\Bundle\DoctrineBundle\EventSubs
 					$domainEvent->getEventName(),
 					$domainEvent->getOccurredOn(),
 					$this->localization->getLocale(),
-					$changeSet
+					$changeSet,
+					$domainEvent->getData()
 				);
 
 				if (\in_array($emittedDomainEvent->getHash(), $this->dispatchedEvents, TRUE)) {
