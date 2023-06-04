@@ -2,7 +2,11 @@
 
 namespace Pierotto\DomainEventBundle\Event\Subscriber;
 
-class DomainEventSubscriber implements \Doctrine\Bundle\DoctrineBundle\EventSubscriber\EventSubscriberInterface
+#[\Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener(\Doctrine\ORM\Events::postPersist)]
+#[\Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener(\Doctrine\ORM\Events::postRemove)]
+#[\Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener(\Doctrine\ORM\Events::postUpdate)]
+#[\Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener(\Doctrine\ORM\Events::postFlush)]
+class DomainEventSubscriber
 {
 
 	/**
@@ -26,22 +30,8 @@ class DomainEventSubscriber implements \Doctrine\Bundle\DoctrineBundle\EventSubs
 	}
 
 
-	/**
-	 * @return array<string>
-	 */
-	public function getSubscribedEvents(): array
-	{
-		return [
-			\Doctrine\ORM\Events::postPersist,
-			\Doctrine\ORM\Events::postRemove,
-			\Doctrine\ORM\Events::postUpdate,
-			\Doctrine\ORM\Events::postFlush,
-		];
-	}
-
-
 	public function postPersist(
-		\Doctrine\Persistence\Event\LifecycleEventArgs $event
+		\Doctrine\ORM\Event\PostPersistEventArgs $event
 	): void
 	{
 		$entity = $event->getObject();
@@ -56,7 +46,7 @@ class DomainEventSubscriber implements \Doctrine\Bundle\DoctrineBundle\EventSubs
 
 
 	public function postUpdate(
-		\Doctrine\Persistence\Event\LifecycleEventArgs $event
+		\Doctrine\ORM\Event\PostUpdateEventArgs $event
 	): void
 	{
 		$entity = $event->getObject();
@@ -71,7 +61,7 @@ class DomainEventSubscriber implements \Doctrine\Bundle\DoctrineBundle\EventSubs
 
 
 	public function postRemove(
-		\Doctrine\Persistence\Event\LifecycleEventArgs $event
+		\Doctrine\ORM\Event\PostRemoveEventArgs $event
 	): void
 	{
 		$entity = $event->getObject();
