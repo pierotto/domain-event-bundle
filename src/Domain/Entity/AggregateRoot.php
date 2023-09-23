@@ -1,18 +1,18 @@
 <?php declare(strict_types = 1);
 
-namespace Pierotto\DomainEventBundle\Entity;
+namespace Pierotto\DomainEventBundle\Domain\Entity;
 
 abstract class AggregateRoot
 {
 
 	/**
-	 * @var \Pierotto\DomainEventBundle\Event\DomainEvent[]
+	 * @var \Pierotto\DomainEventBundle\Domain\Event\DomainEvent[]
 	 */
 	private array $events = [];
 
 
 	/**
-	 * @return \Pierotto\DomainEventBundle\Event\DomainEvent[]
+	 * @return \Pierotto\DomainEventBundle\Domain\Event\DomainEvent[]
 	 */
 	final public function popEvents(): array
 	{
@@ -47,19 +47,14 @@ abstract class AggregateRoot
 	}
 
 
-	/**
-	 * @param array<mixed> $data
-	 */
 	final protected function raise(
-		\Pierotto\DomainEventBundle\Entity\AggregateRoot $entity,
-		string $eventName,
-		array $data = []
+		\Pierotto\DomainEventBundle\Domain\Entity\AggregateRoot $entity,
+		\Pierotto\DomainEventBundle\Domain\Event\EventInterface $event
 	): void
 	{
-		$this->events[] = new \Pierotto\DomainEventBundle\Event\DomainEvent(
+		$this->events[] = new \Pierotto\DomainEventBundle\Domain\Event\DomainEvent(
 			$entity,
-			$eventName,
-			$data
+			$event
 		);
 	}
 

@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace Pierotto\DomainEventBundle\Event\Subscriber;
+namespace Pierotto\DomainEventBundle\Infrastructure\EventSubscriber;
 
 #[\Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener(\Doctrine\ORM\Events::postPersist)]
 #[\Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener(\Doctrine\ORM\Events::postRemove)]
@@ -10,7 +10,7 @@ class DomainEventSubscriber
 {
 
 	/**
-	 * @var \Pierotto\DomainEventBundle\Entity\AggregateRoot[]
+	 * @var \Pierotto\DomainEventBundle\Domain\Entity\AggregateRoot[]
 	 */
 	private array $entities = [];
 
@@ -22,11 +22,10 @@ class DomainEventSubscriber
 
 	public function __construct(
 		private readonly \Doctrine\ORM\EntityManagerInterface $entityManager,
-		private readonly \Pierotto\DomainEventBundle\Service\Localization $localization,
-		private readonly \Symfony\Component\EventDispatcher\EventDispatcherInterface $eventDispatcher
+		private readonly \Pierotto\DomainEventBundle\Domain\Service\Localization $localization,
+		private readonly \Symfony\Component\EventDispatcher\EventDispatcherInterface $eventDispatcher,
 	)
 	{
-
 	}
 
 
@@ -36,7 +35,7 @@ class DomainEventSubscriber
 	{
 		$entity = $event->getObject();
 
-		if ( ! $entity instanceof \Pierotto\DomainEventBundle\Entity\AggregateRoot) {
+		if ( ! $entity instanceof \Pierotto\DomainEventBundle\Domain\Entity\AggregateRoot) {
 			return;
 		}
 
@@ -51,7 +50,7 @@ class DomainEventSubscriber
 	{
 		$entity = $event->getObject();
 
-		if ( ! $entity instanceof \Pierotto\DomainEventBundle\Entity\AggregateRoot) {
+		if ( ! $entity instanceof \Pierotto\DomainEventBundle\Domain\Entity\AggregateRoot) {
 			return;
 		}
 
@@ -66,7 +65,7 @@ class DomainEventSubscriber
 	{
 		$entity = $event->getObject();
 
-		if ( ! $entity instanceof \Pierotto\DomainEventBundle\Entity\AggregateRoot) {
+		if ( ! $entity instanceof \Pierotto\DomainEventBundle\Domain\Entity\AggregateRoot) {
 			return;
 		}
 
@@ -80,31 +79,25 @@ class DomainEventSubscriber
 	): void
 	{
 		foreach ($this->entities as $entity) {
-
-			/** @var array<string, mixed> $changeSet */
-			$changeSet = $this->entityManager->getUnitOfWork()->getEntityChangeSet($entity);
-
 			foreach ($entity->popEvents() as $domainEvent) {
 
-				$emittedDomainEvent = new \Pierotto\DomainEventBundle\Event\EmittedDomainEvent(
+				$emittedDomainEvent = new \Pierotto\DomainEventBundle\Domain\Event\EmittedDomainEvent(
 					$domainEvent->getEntity()->hasId() ? $domainEvent->getEntity()->getId() : NULL,
-					$domainEvent->getEventName(),
+					$domainEvent->getEvent(),
 					$domainEvent->getOccurredOn(),
 					$this->localization->getLocale(),
-					$changeSet,
-					$domainEvent->getData()
 				);
 
-				if (\in_array($emittedDomainEvent->getHash(), $this->dispatchedEvents, TRUE)) {
+				if (\in_array(\spl_object_hash($event), $this->dispatchedEvents, TRUE)) {
 					continue;
 				}
 
 				$this->eventDispatcher->dispatch(
 					$emittedDomainEvent,
-					\Pierotto\DomainEventBundle\Event\EmittedDomainEvent::NAME
+					\Pierotto\DomainEventBundle\Domain\Event\EmittedDomainEvent::NAME
 				);
 
-				$this->dispatchedEvents[] = $emittedDomainEvent->getHash();
+				$this->dispatchedEvents[] = \spl_object_hash($event);
 			}
 		}
 
@@ -114,7 +107,7 @@ class DomainEventSubscriber
 
 
 	private function keepAggregateRoots(
-		\Pierotto\DomainEventBundle\Entity\AggregateRoot $entity
+		\Pierotto\DomainEventBundle\Domain\Entity\AggregateRoot $entity
 	): void
 	{
 		$this->entities[] = $entity;
