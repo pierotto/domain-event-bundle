@@ -28,7 +28,7 @@ public function registerBundles(): array
 To use the domain event system, extend your entity with AggregateRoot. 
 To raise a domain event from your entity, use the `raise` method. 
 This method expects an entity reference (self or another entity with AggregateRoot 
-parent) and an event class that implements EventInterface. The object representing the event can contain any additional data in the constructor.
+parent) and an event class that implements `EventInterface`. The object representing the event can contain any additional data in the constructor.
 
 ```php
 <?php
@@ -66,6 +66,10 @@ class EmittedDomainEventSubscriber implements \Symfony\Component\EventDispatcher
     }
 }
 ```
+
+After the transaction is completed, a new `EmittedDomainEvent` event is dispatched for each created event. This event contains the id of the entity for which the event was raised and the original event.
+
+The package does not include further processing of the event. The event can be processed arbitrarily, e.g. by queuing it with RabbitMQ. For possible serialization, the package contains a normalizer and a denormalizer, which is responsible for the correct storage of your event, which implements `EventInterface`.
 
 ### When can the event be triggered?
 
