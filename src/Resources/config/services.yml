@@ -4,8 +4,11 @@ services:
         autowire: TRUE
         autoconfigure: TRUE
 
-    Pierotto\DomainEventBundle\Event\Subscriber\DomainEventSubscriber:
+    Pierotto\DomainEventBundle\Infrastructure\EventSubscriber\DomainEventSubscriber:
 
-    Pierotto\DomainEventBundle\Service\Localization:
+    Pierotto\DomainEventBundle\Infrastructure\Normalizer\EntityInterfaceNormalizer:
+        tags: [ 'serializer.normalizer' ]
+
+    Pierotto\DomainEventBundle\Domain\Service\Localization:
         arguments:
             $fallbackLocale: '%kernel.default_locale%'

@@ -18,7 +18,7 @@ Register the bundle:
 public function registerBundles(): array
 {
     $bundles = [
-        new \Pierotto\DomainEventBundle\PierottoDomainEventBundle(),
+        new \Pierotto\DomainEventBundle\DomainEventBundle(),
     ];
 }
 ```
@@ -28,23 +28,23 @@ public function registerBundles(): array
 To use the domain event system, extend your entity with AggregateRoot. 
 To raise a domain event from your entity, use the `raise` method. 
 This method expects an entity reference (self or another entity with AggregateRoot 
-parent) and a globally unique event name.
+parent) and an event class that implements EventInterface. The object representing the event can contain any additional data in the constructor.
 
 ```php
 <?php
 namespace MyProject\Entity;
 
-class Page extends \Pierotto\DomainEventBundle\Entity\AggregateRoot
+class Page extends \Pierotto\DomainEventBundle\Domain\Entity\AggregateRoot
 {
     public function setName(string $name): void
     {
         $this->name = $name;
-        $this->raise($this, 'PageNameChanged');
+        $this->raise($this, new PageNameChangedEvent());
     }
 }
 ```
 
-The event informations are collected into EmittedDomainEvent which contains 
+The event information are collected into EmittedDomainEvent which contains 
 entity changeset. The EmittedDomainEvent is dispatched at the end of 
 transaction once your entity has been flushed and all the changes are 
 projected into database.
@@ -61,7 +61,7 @@ class EmittedDomainEventSubscriber implements \Symfony\Component\EventDispatcher
     public static function getSubscribedEvents(): array
     {
         return [
-            \Pierotto\DomainEventBundle\Event\EmittedDomainEvent::NAME => 'onEmittedDomainEvent',
+            \Pierotto\DomainEventBundle\Domain\Event\EmittedDomainEvent::NAME => 'onEmittedDomainEvent',
         ];
     }
 }

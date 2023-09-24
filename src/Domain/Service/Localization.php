@@ -1,13 +1,13 @@
 <?php declare(strict_types = 1);
 
-namespace Pierotto\DomainEventBundle\Service;
+namespace Pierotto\DomainEventBundle\Domain\Service;
 
 class Localization
 {
 
 	public function __construct(
 		private readonly string $fallbackLocale,
-		private readonly \Symfony\Component\HttpFoundation\RequestStack $requestStack
+		private readonly \Symfony\Component\HttpFoundation\RequestStack $requestStack,
 	)
 	{
 	}

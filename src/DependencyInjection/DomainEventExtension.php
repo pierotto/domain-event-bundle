@@ -2,7 +2,7 @@
 
 namespace Pierotto\DomainEventBundle\DependencyInjection;
 
-class PierottoDomainEventExtension extends \Symfony\Component\DependencyInjection\Extension\Extension
+class DomainEventExtension extends \Symfony\Component\DependencyInjection\Extension\Extension
 {
 
 	/**
