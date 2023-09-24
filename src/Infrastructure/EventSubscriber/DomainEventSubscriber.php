@@ -88,7 +88,7 @@ class DomainEventSubscriber
 					$this->localization->getLocale(),
 				);
 
-				if (\in_array(\spl_object_hash($event), $this->dispatchedEvents, TRUE)) {
+				if (\in_array(\spl_object_hash($domainEvent), $this->dispatchedEvents, TRUE)) {
 					continue;
 				}
 
@@ -97,7 +97,7 @@ class DomainEventSubscriber
 					\Pierotto\DomainEventBundle\Domain\Event\EmittedDomainEvent::NAME
 				);
 
-				$this->dispatchedEvents[] = \spl_object_hash($event);
+				$this->dispatchedEvents[] = \spl_object_hash($domainEvent);
 			}
 		}
 
