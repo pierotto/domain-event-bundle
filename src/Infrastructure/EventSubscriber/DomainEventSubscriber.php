@@ -10,11 +10,6 @@ class DomainEventSubscriber
 {
 
 	/**
-	 * @var \Pierotto\DomainEventBundle\Domain\Entity\AggregateRoot[]
-	 */
-	private array $entities = [];
-
-	/**
 	 * @var array<string>
 	 */
 	private array $dispatchedEvents = [];
@@ -24,6 +19,7 @@ class DomainEventSubscriber
 		private readonly \Doctrine\ORM\EntityManagerInterface $entityManager,
 		private readonly \Pierotto\DomainEventBundle\Domain\Service\Localization $localization,
 		private readonly \Symfony\Component\EventDispatcher\EventDispatcherInterface $eventDispatcher,
+		private readonly \Pierotto\DomainEventBundle\Domain\Publisher\EventPublisher $eventPublisher,
 	)
 	{
 	}
@@ -40,7 +36,7 @@ class DomainEventSubscriber
 		}
 
 		$entity->callPostPersistEvents();
-		$this->keepAggregateRoots($entity);
+		$this->keepEvents($entity);
 	}
 
 
@@ -55,7 +51,7 @@ class DomainEventSubscriber
 		}
 
 		$entity->callPostUpdateEvents();
-		$this->keepAggregateRoots($entity);
+		$this->keepEvents($entity);
 	}
 
 
@@ -70,7 +66,7 @@ class DomainEventSubscriber
 		}
 
 		$entity->callPostRemoveEvents();
-		$this->keepAggregateRoots($entity);
+		$this->keepEvents($entity);
 	}
 
 
@@ -78,39 +74,37 @@ class DomainEventSubscriber
 		\Doctrine\ORM\Event\PostFlushEventArgs $event
 	): void
 	{
-		foreach ($this->entities as $entity) {
-			foreach ($entity->popEvents() as $domainEvent) {
+		foreach ($this->eventPublisher->popEvents() as $domainEvent) {
+			$emittedDomainEvent = new \Pierotto\DomainEventBundle\Domain\Event\EmittedDomainEvent(
+				$domainEvent->getEntity()->hasId() ? $domainEvent->getEntity()->getId() : NULL,
+				$domainEvent->getEvent(),
+				$domainEvent->getOccurredOn(),
+				$this->localization->getLocale(),
+			);
 
-				$emittedDomainEvent = new \Pierotto\DomainEventBundle\Domain\Event\EmittedDomainEvent(
-					$domainEvent->getEntity()->hasId() ? $domainEvent->getEntity()->getId() : NULL,
-					$domainEvent->getEvent(),
-					$domainEvent->getOccurredOn(),
-					$this->localization->getLocale(),
-				);
-
-				if (\in_array(\spl_object_hash($domainEvent), $this->dispatchedEvents, TRUE)) {
-					continue;
-				}
-
-				$this->eventDispatcher->dispatch(
-					$emittedDomainEvent,
-					\Pierotto\DomainEventBundle\Domain\Event\EmittedDomainEvent::NAME
-				);
-
-				$this->dispatchedEvents[] = \spl_object_hash($domainEvent);
+			if (\in_array(\spl_object_hash($domainEvent), $this->dispatchedEvents, TRUE)) {
+				continue;
 			}
+
+			$this->eventDispatcher->dispatch(
+				$emittedDomainEvent,
+				\Pierotto\DomainEventBundle\Domain\Event\EmittedDomainEvent::NAME
+			);
+
+			$this->dispatchedEvents[] = \spl_object_hash($domainEvent);
 		}
 
-		$this->entities = [];
 		$this->dispatchedEvents = [];
 	}
 
 
-	private function keepAggregateRoots(
+	private function keepEvents(
 		\Pierotto\DomainEventBundle\Domain\Entity\AggregateRoot $entity
 	): void
 	{
-		$this->entities[] = $entity;
+		foreach ($entity->popEvents() as $event) {
+			$this->eventPublisher->publish($event);
+		}
 	}
 
 }

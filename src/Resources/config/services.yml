@@ -9,6 +9,8 @@ services:
     Pierotto\DomainEventBundle\Infrastructure\Normalizer\EntityInterfaceNormalizer:
         tags: [ 'serializer.normalizer' ]
 
+    Pierotto\DomainEventBundle\Domain\Publisher\EventPublisher:
+
     Pierotto\DomainEventBundle\Domain\Service\Localization:
         arguments:
             $fallbackLocale: '%kernel.default_locale%'

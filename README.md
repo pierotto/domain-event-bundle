@@ -77,3 +77,33 @@ The package does not include further processing of the event. The event can be p
 - create event in `callPostUpdateEvents` method - event will be created after entity **update**
 - create event in `callPostPersistEvents` method - event will be created after entity **create**
 - create event in `callPostRemoveEvents` method - event will be created after entity **remove**
+
+### Event aggregation
+
+In complex entity architectures, it can happen that multiple identical events are 
+emitted for a single entity. For instance, consider an entity 
+like `Product` that contains a collection of `Price` objects. When the 
+price changes, a `PriceChangedEvent` is emitted. If multiple prices change for a 
+product, an event is emitted for each `Price` entity. The solution to this 
+issue is event aggregation within a specific block of code.
+
+To enable event aggregation for entities, you need to ensure the 
+implementation of the `AggregatedEventInterface` interface and implement the
+`addAggregatedEvent` method. Then, at the point where redundant events are being 
+emitted, manual aggregation is performed, typically using 
+the `EventPublisher` service. In a controller, for example, you can do the following:
+
+```php
+$this->eventPublisher->aggregate(function () use ($product): void {
+    $this->entityManager->persist($product);
+    $this->entityManager->flush();
+});
+```
+
+**The aggregate function ensures the consolidation of events of the same type into a single event instance. This aggregated event contains all other events of the same type. 
+The aggregation process concludes when the Doctrine postFlush event is triggered.**
+
+By implementing event aggregation, you can streamline 
+your event-handling process, reduce redundancy, and improve the 
+efficiency of your application, especially in cases where multiple 
+events of the same type occur for a single entity.
