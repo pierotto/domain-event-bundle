@@ -48,7 +48,7 @@ class EntityInterfaceNormalizer
 	}
 
 
-	public function supportsDenormalization(mixed $data, string $type, ?string $format = NULL): bool
+	public function supportsDenormalization(mixed $data, string $type, ?string $format = NULL, array $context = []): bool
 	{
 		return $type === \Pierotto\DomainEventBundle\Domain\Event\EventInterface::class;
 	}
