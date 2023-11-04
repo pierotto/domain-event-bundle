@@ -53,4 +53,12 @@ class EntityInterfaceNormalizer
 		return $type === \Pierotto\DomainEventBundle\Domain\Event\EventInterface::class;
 	}
 
+
+	public function getSupportedTypes(?string $format): array
+	{
+		return [
+			'*' => FALSE,
+		];
+	}
+
 }
