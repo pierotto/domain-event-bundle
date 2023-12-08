@@ -23,7 +23,7 @@ abstract class AggregateRoot
 	}
 
 
-	abstract public function getId(): int;
+	abstract public function getId(): int|string;
 
 
 	abstract public function hasId(): bool;

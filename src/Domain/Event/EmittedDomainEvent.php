@@ -9,7 +9,7 @@ class EmittedDomainEvent extends \Symfony\Contracts\EventDispatcher\Event
 
 
 	public function __construct(
-		private readonly ?int $id,
+		private readonly null|int|string $id,
 		private readonly \Pierotto\DomainEventBundle\Domain\Event\EventInterface $event,
 		private readonly \DateTimeImmutable $occurredOn,
 		private readonly string $locale,
@@ -18,7 +18,7 @@ class EmittedDomainEvent extends \Symfony\Contracts\EventDispatcher\Event
 	}
 
 
-	public function getId(): ?int
+	public function getId(): null|int|string
 	{
 		return $this->id;
 	}
