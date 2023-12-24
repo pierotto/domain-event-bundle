@@ -14,7 +14,7 @@ class EntityInterfaceNormalizer
 	/**
 	 * @param \Pierotto\DomainEventBundle\Domain\Event\EventInterface $object
 	 */
-	public function normalize(mixed $object, ?string $format = NULL, array $context = []): mixed
+	public function normalize(mixed $object, ?string $format = NULL, array $context = []): \ArrayObject|array|string|int|float|bool|null
 	{
 		$context['without_entity_interface_normalization'] = TRUE;
 
