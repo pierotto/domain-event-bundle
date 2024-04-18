@@ -14,7 +14,7 @@ class EntityInterfaceNormalizer
 	/**
 	 * @param \Pierotto\DomainEventBundle\Domain\Event\EventInterface $object
 	 */
-	public function normalize(mixed $object, ?string $format = NULL, array $context = []): mixed
+	public function normalize(mixed $object, ?string $format = NULL, array $context = []): array|string|int|float|bool|\ArrayObject|null
 	{
 		$context['without_entity_interface_normalization'] = TRUE;
 
@@ -35,7 +35,7 @@ class EntityInterfaceNormalizer
 	}
 
 
-	public function denormalize(mixed $data, string $type, ?string $format = NULL, array $context = []): mixed
+	public function denormalize(mixed $data, string $type, ?string $format = NULL, array $context = []): array|string|int|float|bool|\ArrayObject|null
 	{
 		if (isset($data['__class']) === FALSE) {
 			return $this->serializer->denormalize($data, $type, $format, $context);
