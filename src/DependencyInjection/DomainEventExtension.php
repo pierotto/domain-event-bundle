@@ -1,23 +1,27 @@
-<?php declare(strict_types = 1);
+<?php
+
+declare(strict_types=1);
 
 namespace Pierotto\DomainEventBundle\DependencyInjection;
 
-class DomainEventExtension extends \Symfony\Component\DependencyInjection\Extension\Extension
+use Symfony\Component\Config\FileLocator;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Extension\Extension;
+use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
+
+class DomainEventExtension extends Extension
 {
-
-	/**
-	 * @throws \Exception
-	 */
-	public function load(
-		array $configs,
-		\Symfony\Component\DependencyInjection\ContainerBuilder $container
-	): void
-	{
-		$loader = new \Symfony\Component\DependencyInjection\Loader\YamlFileLoader(
-			$container,
-			new \Symfony\Component\Config\FileLocator([__DIR__ . '/../Resources/config'])
-		);
-		$loader->load('services.yml');
-	}
-
+    /**
+     * @throws \Exception
+     */
+    public function load(
+        array $configs,
+        ContainerBuilder $container,
+    ): void {
+        $loader = new YamlFileLoader(
+            $container,
+            new FileLocator([__DIR__.'/../Resources/config']),
+        );
+        $loader->load('services.yml');
+    }
 }
