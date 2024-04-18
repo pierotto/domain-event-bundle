@@ -1,10 +1,10 @@
-<?php declare(strict_types = 1);
+<?php
+
+declare(strict_types=1);
 
 namespace Pierotto\DomainEventBundle\Domain\Event;
 
-interface AggregatedEventInterface extends \Pierotto\DomainEventBundle\Domain\Event\EventInterface
+interface AggregatedEventInterface extends EventInterface
 {
-
-	public function addAggregatedEvent(\Pierotto\DomainEventBundle\Domain\Event\EventInterface $event): void;
-
+    public function addAggregatedEvent(EventInterface $event): void;
 }
