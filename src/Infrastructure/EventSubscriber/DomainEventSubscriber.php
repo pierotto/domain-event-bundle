@@ -79,7 +79,7 @@ class DomainEventSubscriber
     ): void {
         foreach ($this->eventPublisher->popEvents() as $domainEvent) {
             $emittedDomainEvent = new EmittedDomainEvent(
-                $domainEvent->getEntity()->hasId() ? $domainEvent->getEntity()->getId() : null,
+                $domainEvent->getEntity()->getObjectId(),
                 $domainEvent->getEvent(),
                 $domainEvent->getOccurredOn(),
                 $this->localization->getLocale(),
