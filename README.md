@@ -34,8 +34,10 @@ parent) and an event class that implements `EventInterface`. The object represen
 <?php
 namespace MyProject\Entity;
 
-class Page extends \Pierotto\DomainEventBundle\Domain\Entity\AggregateRoot
+class Page implements \Pierotto\DomainEventBundle\Domain\Event\AggregatedEventInterface
 {
+    use \Pierotto\DomainEventBundle\Domain\Entity\AggregateRoot;
+
     public function setName(string $name): void
     {
         $this->name = $name;
