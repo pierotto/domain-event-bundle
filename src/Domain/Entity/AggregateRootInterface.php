@@ -14,9 +14,7 @@ interface AggregateRootInterface
      */
     public function popEvents(): array;
 
-    public function getId(): int|string;
-
-    public function hasId(): bool;
+    public function getObjectId(): null|string;
 
     public function callPostUpdateEvents(): void;
 

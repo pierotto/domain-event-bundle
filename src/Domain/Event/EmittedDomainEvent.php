@@ -11,16 +11,16 @@ class EmittedDomainEvent extends Event
     public const NAME = 'emitted.domain.event';
 
     public function __construct(
-        private readonly int|string|null $id,
+        private readonly string|null $objectId,
         private readonly EventInterface $event,
         private readonly \DateTimeImmutable $occurredOn,
         private readonly string $locale,
     ) {
     }
 
-    public function getId(): int|string|null
+    public function getObjectId(): string|null
     {
-        return $this->id;
+        return $this->objectId;
     }
 
     public function getEvent(): EventInterface
