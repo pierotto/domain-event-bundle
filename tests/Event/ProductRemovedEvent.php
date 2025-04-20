@@ -8,8 +8,4 @@ use Pierotto\DomainEventBundle\Domain\Event\EventInterface;
 
 class ProductRemovedEvent implements EventInterface
 {
-    public function getName(): string
-    {
-        return 'product.removed';
-    }
 }

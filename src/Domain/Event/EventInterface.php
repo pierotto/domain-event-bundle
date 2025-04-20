@@ -6,5 +6,4 @@ namespace Pierotto\DomainEventBundle\Domain\Event;
 
 interface EventInterface
 {
-    public function getName(): string;
 }

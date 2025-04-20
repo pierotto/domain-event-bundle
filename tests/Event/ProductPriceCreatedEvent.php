@@ -8,8 +8,4 @@ use Pierotto\DomainEventBundle\Domain\Event\AbstractAggregatedEvent;
 
 class ProductPriceCreatedEvent extends AbstractAggregatedEvent
 {
-    public function getName(): string
-    {
-        return 'product.price.changed';
-    }
 }

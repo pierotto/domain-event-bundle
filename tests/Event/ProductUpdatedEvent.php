@@ -8,8 +8,4 @@ use Pierotto\DomainEventBundle\Domain\Event\EventInterface;
 
 class ProductUpdatedEvent implements EventInterface
 {
-    public function getName(): string
-    {
-        return 'product.updated';
-    }
 }
