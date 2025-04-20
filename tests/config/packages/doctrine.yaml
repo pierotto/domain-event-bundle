@@ -1,0 +1,16 @@
+doctrine:
+  dbal:
+    connections:
+      default:
+        driver: 'pdo_pgsql'
+        url: '%env(resolve:DATABASE_URL)%'
+        use_savepoints: true
+  orm:
+    auto_generate_proxy_classes: true
+    mappings:
+      App:
+        is_bundle: false
+        type: attribute
+        dir: '%kernel.project_dir%/tests/Fixtures/Entity'
+        prefix: 'Pierotto\DomainEventBundle\Tests\Fixtures\Entity'
+        alias: App

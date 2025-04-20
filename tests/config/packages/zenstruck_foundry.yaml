@@ -1,0 +1,4 @@
+zenstruck_foundry:
+  auto_refresh_proxies: true
+  faker:
+    locale: cs_CZ

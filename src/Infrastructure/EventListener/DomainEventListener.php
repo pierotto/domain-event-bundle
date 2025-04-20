@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Pierotto\DomainEventBundle\Infrastructure\EventListener;
+
+use Doctrine\ORM\Event\PostPersistEventArgs;
+use Doctrine\ORM\Event\PostUpdateEventArgs;
+use Doctrine\ORM\Event\PreRemoveEventArgs;
+use Pierotto\DomainEventBundle\Application\Event\EmittedDomainEvent;
+use Pierotto\DomainEventBundle\Domain\Aggregate\AggregateRootInterface;
+use Pierotto\DomainEventBundle\Infrastructure\Event\DomainEvent;
+use Pierotto\DomainEventBundle\Infrastructure\Event\EventPublisher;
+use Pierotto\DomainEventBundle\Infrastructure\Http\Request\LocaleContext;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+
+class DomainEventListener
+{
+    /**
+     * @var array<string>
+     */
+    private array $dispatchedEvents = [];
+
+    public function __construct(
+        private readonly LocaleContext $localeContext,
+        private readonly EventDispatcherInterface $eventDispatcher,
+        private readonly EventPublisher $eventPublisher,
+    ) {
+    }
+
+    public function postPersist(PostPersistEventArgs $event): void
+    {
+        $entity = $event->getObject();
+        if (!$entity instanceof AggregateRootInterface) {
+            return;
+        }
+
+        $entity->callPostPersistEvents();
+        $this->keepEvents($entity);
+    }
+
+    public function postUpdate(PostUpdateEventArgs $event): void
+    {
+        $entity = $event->getObject();
+        if (!$entity instanceof AggregateRootInterface) {
+            return;
+        }
+
+        $entity->callPostUpdateEvents();
+        $this->keepEvents($entity);
+    }
+
+    public function preRemove(PreRemoveEventArgs $event): void
+    {
+        $entity = $event->getObject();
+        if (!$entity instanceof AggregateRootInterface) {
+            return;
+        }
+
+        $entity->callPostRemoveEvents();
+        $this->keepEvents($entity);
+    }
+
+    public function postFlush(): void
+    {
+        foreach ($this->eventPublisher->popEvents() as $domainEvent) {
+            $emittedDomainEvent = new EmittedDomainEvent(
+                objectId: null === $domainEvent->id ? null : (string) $domainEvent->id,
+                event: $domainEvent->event,
+                occurredOn: $domainEvent->occurredOn,
+                locale: $this->localeContext->get(),
+            );
+
+            if (\in_array(\spl_object_hash($domainEvent), $this->dispatchedEvents, true)) {
+                continue;
+            }
+
+            $this->eventDispatcher->dispatch($emittedDomainEvent);
+
+            $this->dispatchedEvents[] = \spl_object_hash($domainEvent);
+        }
+
+        $this->dispatchedEvents = [];
+    }
+
+    private function keepEvents(AggregateRootInterface $entity): void
+    {
+        foreach ($entity->popEvents() as $raisedEvent) {
+            $domainEvent = new DomainEvent(
+                id: $raisedEvent->entity->getObjectId(),
+                entity: $raisedEvent->entity,
+                event: $raisedEvent->event,
+                occurredOn: $raisedEvent->occurredOn,
+            );
+
+            $this->eventPublisher->publish($domainEvent);
+        }
+    }
+}

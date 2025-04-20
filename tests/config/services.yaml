@@ -1,0 +1,6 @@
+services:
+  Pierotto\DomainEventBundle\Tests\TestSuites\TestEventCollector:
+    public: true
+    autowire: true
+    shared: true
+    autoconfigure: true
