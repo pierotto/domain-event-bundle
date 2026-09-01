@@ -16,7 +16,7 @@ class EventAggregationTest extends BaseFeatureTestCase
     public function testItAggregatesMultipleEvents(): void
     {
         /** @var EventAggregatorInterface $eventAggregator */
-        $eventAggregator = self::$container->get(EventAggregatorInterface::class);
+        $eventAggregator = self::getContainer()->get(EventAggregatorInterface::class);
 
         $product = ProductFactory::new()->create();
         /** @var Product $product */
