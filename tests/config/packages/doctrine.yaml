@@ -4,9 +4,7 @@ doctrine:
       default:
         driver: 'pdo_pgsql'
         url: '%env(resolve:DATABASE_URL)%'
-        use_savepoints: true
   orm:
-    auto_generate_proxy_classes: true
     mappings:
       App:
         is_bundle: false

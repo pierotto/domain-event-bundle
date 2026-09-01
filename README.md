@@ -3,8 +3,9 @@ An extension for Symfony, enabling the use of domain events, triggered after spe
 
 ## Requirements
 
-- PHP 8.1 or higher
-- Symfony 7.0 or higher
+- PHP 8.5 or higher
+- Symfony 8.1 or higher
+- Doctrine ORM 3.3 or higher
 
 ## Installation
 
@@ -75,15 +76,10 @@ use Pierotto\DomainEventBundle\Domain\Event\EventInterface;
 final class PageNameChangedEvent implements EventInterface
 {
     public function __construct(public readonly string $name) {}
-
-    public function getName(): string
-    {
-        return 'page.name_changed';
-    }
 }
 ```
 
-Each event must implement the `EventInterface` and provide a unique name via the `getName()` method.
+Each event must implement the `EventInterface`. The interface is a marker only, the event is identified by its class name.
 
 ### Aggregating domain events
 
@@ -97,11 +93,6 @@ use Pierotto\DomainEventBundle\Domain\Event\AbstractAggregatedEvent;
 final class PageNameChangedEvent extends AbstractAggregatedEvent
 {
     public function __construct(public readonly string $name) {}
-
-    public function getName(): string
-    {
-        return 'page.name_changed';
-    }
 }
 ```
 
@@ -162,3 +153,28 @@ $this->eventAggregatorInterface->aggregate(function () use ($product): void {
 **The `aggregate` function consolidates multiple events of the same type into a single instance, which then holds all aggregated events.**
 
 By implementing event aggregation, you can streamline your event-handling process, reduce redundancy, and improve the efficiency of your application, especially in cases where multiple events of the same type occur for a single entity.
+
+## Development
+
+The test suite needs a PostgreSQL database, so it is run inside Docker:
+
+```bash
+docker compose build
+docker compose run --rm php composer update
+docker compose run --rm php composer test
+```
+
+Static analysis and code style use the same container:
+
+```bash
+docker compose run --rm php composer phpstan
+docker compose run --rm php composer cs-fix
+```
+
+## Upgrading from 6.x to 7.0
+
+7.0 only raises the platform requirements, the public API of the bundle is unchanged:
+
+- PHP 8.1+ → PHP 8.5+
+- Symfony 7.0+ → Symfony 8.1+
+- Doctrine ORM 2.12/3.3 → Doctrine ORM 3.3+ (ORM 2 support has been dropped)
