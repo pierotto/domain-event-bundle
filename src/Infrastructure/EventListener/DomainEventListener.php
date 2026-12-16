@@ -12,7 +12,7 @@ use Pierotto\DomainEventBundle\Domain\Aggregate\AggregateRootInterface;
 use Pierotto\DomainEventBundle\Infrastructure\Event\DomainEvent;
 use Pierotto\DomainEventBundle\Infrastructure\Event\EventPublisher;
 use Pierotto\DomainEventBundle\Infrastructure\Http\Request\LocaleContext;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class DomainEventListener
 {
