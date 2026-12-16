@@ -16,6 +16,7 @@
 		"symfony/config": "^8.1",
 		"symfony/dependency-injection": "^8.1",
 		"symfony/event-dispatcher": "^8.1",
+		"symfony/event-dispatcher-contracts": "^3.0",
 		"symfony/http-foundation": "^8.1",
 		"symfony/http-kernel": "^8.1",
 		"symfony/serializer": "^8.1",

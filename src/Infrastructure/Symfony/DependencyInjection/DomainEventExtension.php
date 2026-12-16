@@ -13,7 +13,7 @@ use Pierotto\DomainEventBundle\Infrastructure\Serializer\EventInterfaceNormalize
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\Extension;
 use Symfony\Component\DependencyInjection\Reference;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class DomainEventExtension extends Extension
 {
