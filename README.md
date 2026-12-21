@@ -132,6 +132,8 @@ After a successful `flush()`, a new `EmittedDomainEvent` is dispatched for each 
 
 **The events are dispatched after the flush, not after the commit of an outer transaction.** When you call `flush()` inside `beginTransaction()` or `wrapInTransaction()`, the listeners run before the commit, so a later rollback does not take back what they have already done. Keep side effects that must not survive a rollback (e-mails, calls to other systems) out of synchronous listeners in that case.
 
+When a listener throws, the remaining events are still dispatched and the first exception is thrown at the end. Inside an outer transaction the dispatch stops at once, because the exception usually rolls the transaction back.
+
 The package does not include further processing of the event. The event can be processed arbitrarily, e.g. by queuing it with RabbitMQ. For possible serialization, the package contains a normalizer and a denormalizer, which is responsible for the correct storage of your event, which implements `EventInterface`. The events collected in an `AbstractAggregatedEvent` are not serialized, only the event that holds them is.
 
 ### When can the event be triggered?

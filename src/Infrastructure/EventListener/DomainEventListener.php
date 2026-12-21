@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pierotto\DomainEventBundle\Infrastructure\EventListener;
 
+use Doctrine\ORM\Event\PostFlushEventArgs;
 use Doctrine\ORM\Event\PostPersistEventArgs;
 use Doctrine\ORM\Event\PostUpdateEventArgs;
 use Doctrine\ORM\Event\PreRemoveEventArgs;
@@ -16,11 +17,6 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class DomainEventListener
 {
-    /**
-     * @var array<string>
-     */
-    private array $dispatchedEvents = [];
-
     public function __construct(
         private readonly LocaleContext $localeContext,
         private readonly EventDispatcherInterface $eventDispatcher,
@@ -61,8 +57,11 @@ class DomainEventListener
         $this->keepEvents($entity);
     }
 
-    public function postFlush(): void
+    public function postFlush(PostFlushEventArgs $event): void
     {
+        $isInsideOuterTransaction = $event->getObjectManager()->getConnection()->isTransactionActive();
+        $firstFailure = null;
+
         foreach ($this->eventPublisher->popEvents() as $domainEvent) {
             $emittedDomainEvent = new EmittedDomainEvent(
                 objectId: null === $domainEvent->id ? null : (string) $domainEvent->id,
@@ -71,16 +70,20 @@ class DomainEventListener
                 locale: $this->localeContext->get(),
             );
 
-            if (\in_array(\spl_object_hash($domainEvent), $this->dispatchedEvents, true)) {
-                continue;
+            try {
+                $this->eventDispatcher->dispatch($emittedDomainEvent);
+            } catch (\Throwable $throwable) {
+                if ($isInsideOuterTransaction) {
+                    throw $throwable;
+                }
+
+                $firstFailure ??= $throwable;
             }
-
-            $this->eventDispatcher->dispatch($emittedDomainEvent);
-
-            $this->dispatchedEvents[] = \spl_object_hash($domainEvent);
         }
 
-        $this->dispatchedEvents = [];
+        if (null !== $firstFailure) {
+            throw $firstFailure;
+        }
     }
 
     public function onClear(): void
