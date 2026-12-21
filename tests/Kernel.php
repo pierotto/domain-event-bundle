@@ -6,7 +6,7 @@ namespace Pierotto\DomainEventBundle\Tests;
 
 use DAMA\DoctrineTestBundle\DAMADoctrineTestBundle;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
-use Pierotto\DomainEventBundle\Infrastructure\Symfony\DomainEventBundle;
+use Pierotto\DomainEventBundle\DomainEventBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Pierotto\DomainEventBundle\Infrastructure\Symfony;
+namespace Pierotto\DomainEventBundle;
 
 use Symfony\Component\HttpKernel\Bundle\Bundle;
 
