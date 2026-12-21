@@ -5,7 +5,7 @@ An extension for Symfony, enabling the use of domain events, triggered after spe
 
 - PHP 8.5 or higher
 - Symfony 8.1 or higher
-- Doctrine ORM 3.3 or higher
+- Doctrine ORM 3.3 or higher with DoctrineBundle 3.3 or higher
 
 ## Installation
 
@@ -50,6 +50,8 @@ class Page implements AggregateRootInterface
     use AggregateRoot;
 
     private string $id;
+
+    private string $name;
 
     public function getObjectId(): string
     {
@@ -100,7 +102,7 @@ To enable aggregation for a domain event, extend `AbstractAggregatedEvent`.
 Events will be aggregated by their class and the ID of the entity the event was raised on.  
 This allows combining multiple similar events into a single aggregated event during dispatch.
 
-The event information is collected into an `EmittedDomainEvent`, which contains the entity’s changeset. The EmittedDomainEvent is dispatched at the end of the transaction once your entity has been flushed and all the changes are projected into the database.
+Every event is wrapped in an `EmittedDomainEvent`, which contains the ID of the entity, the original event, the time it was raised and the current locale. It is dispatched once the entity has been flushed.
 
 
 ### Listening to domain events using a subscriber
@@ -124,9 +126,11 @@ class EmittedDomainEventSubscriber implements EventSubscriberInterface
 }
 ```
 
-After the transaction is completed, a new `EmittedDomainEvent` event is dispatched for each created event. This event contains the id of the entity for which the event was raised and the original event.
+After a successful `flush()`, a new `EmittedDomainEvent` is dispatched for each raised event. Events of a failed `flush()`, or of changes discarded by `EntityManager::clear()`, are never dispatched.
 
-The package does not include further processing of the event. The event can be processed arbitrarily, e.g. by queuing it with RabbitMQ. For possible serialization, the package contains a normalizer and a denormalizer, which is responsible for the correct storage of your event, which implements `EventInterface`.
+**The events are dispatched after the flush, not after the commit of an outer transaction.** When you call `flush()` inside `beginTransaction()` or `wrapInTransaction()`, the listeners run before the commit, so a later rollback does not take back what they have already done. Keep side effects that must not survive a rollback (e-mails, calls to other systems) out of synchronous listeners in that case.
+
+The package does not include further processing of the event. The event can be processed arbitrarily, e.g. by queuing it with RabbitMQ. For possible serialization, the package contains a normalizer and a denormalizer, which is responsible for the correct storage of your event, which implements `EventInterface`. The events collected in an `AbstractAggregatedEvent` are not serialized, only the event that holds them is.
 
 ### When can the event be triggered?
 
@@ -135,11 +139,13 @@ The package does not include further processing of the event. The event can be p
 - In the `callPostUpdateEvents` method – the event will be created after the entity is **updated**
 - In the `callPostRemoveEvents` method – the event will be created after the entity is **removed**
 
+An event raised on an existing entity is dispatched only when Doctrine has something to update on that entity. If nothing but a related entity has changed, raise the event from the related entity.
+
 ### Event aggregation
 
 In complex entity architectures, it can happen that multiple identical events are emitted for a single entity. For instance, consider an entity like `Product` that contains a collection of `Price` objects. When the price changes, a `PriceChangedEvent` is emitted. If multiple prices change for a product, an event is emitted for each `Price` entity. This can be resolved using event aggregation within a specific block of code.
 
-To enable event aggregation for entities, you need to ensure the implementation of the `AggregatedEventInterface` interface and implement the `addAggregatedEvent` method. Then, wherever redundant events are emitted, you can manually aggregate them, typically using the `EventPublisher` service. In a controller, for example, you can do the following:
+To enable event aggregation for entities, you need to ensure the implementation of the `AggregatedEventInterface` interface and implement the `addAggregatedEvent` method. Then, wherever redundant events are emitted, you can manually aggregate them, using the `EventAggregatorInterface` service. In a controller, for example, you can do the following:
 
 ```php
 use Pierotto\DomainEventBundle\Application\Publisher\EventAggregatorInterface;

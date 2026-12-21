@@ -83,6 +83,11 @@ class DomainEventListener
         $this->dispatchedEvents = [];
     }
 
+    public function onClear(): void
+    {
+        $this->eventPublisher->popEvents();
+    }
+
     private function keepEvents(AggregateRootInterface $entity): void
     {
         foreach ($entity->popEvents() as $raisedEvent) {

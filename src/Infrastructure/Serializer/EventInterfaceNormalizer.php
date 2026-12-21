@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Pierotto\DomainEventBundle\Infrastructure\Serializer;
 
 use Pierotto\DomainEventBundle\Domain\Event\EventInterface;
+use Symfony\Component\Serializer\Exception\UnexpectedValueException;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareTrait;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
@@ -54,11 +55,12 @@ class EventInterfaceNormalizer implements
      */
     public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
     {
-        if (false === isset($data['__class'])) {
-            return $this->denormalizer->denormalize($data, $type, $format, $context);
+        $className = \is_array($data) ? ($data['__class'] ?? null) : null;
+
+        if (!\is_string($className) || !\is_subclass_of($className, EventInterface::class)) {
+            throw new UnexpectedValueException(\sprintf('The "__class" key must contain a class implementing "%s".', EventInterface::class));
         }
 
-        $className = $data['__class'];
         $normalizedData = $data['data'] ?? [];
 
         return $this->denormalizer->denormalize($normalizedData, $className, $format, $context);
