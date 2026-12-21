@@ -26,7 +26,8 @@ class DomainEventExtension extends Extension
             ->addTag('doctrine.event_listener', ['event' => 'postPersist'])
             ->addTag('doctrine.event_listener', ['event' => 'preRemove'])
             ->addTag('doctrine.event_listener', ['event' => 'postUpdate'])
-            ->addTag('doctrine.event_listener', ['event' => 'postFlush']);
+            ->addTag('doctrine.event_listener', ['event' => 'postFlush'])
+            ->addTag('doctrine.event_listener', ['event' => 'onClear']);
 
         $container->register(EventAggregatorInterface::class, EventAggregator::class)
             ->setArgument('$eventPublisher', new Reference(EventPublisher::class))
