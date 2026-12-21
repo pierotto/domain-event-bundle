@@ -22,9 +22,11 @@ Otherwise, register the bundle manually:
 ```php
 // config/bundles.php
 return [
-    Pierotto\DomainEventBundle\Infrastructure\Symfony\DomainEventBundle::class => ['all' => true],
+    Pierotto\DomainEventBundle\DomainEventBundle::class => ['all' => true],
 ];
 ```
+
+The bundle has no configuration of its own. Outside of a request, events carry the `default_locale` of the framework.
 
 ## Usage
 
@@ -175,6 +177,15 @@ Static analysis and code style use the same container:
 ```bash
 docker compose run --rm php composer phpstan
 docker compose run --rm php composer cs-fix
+```
+
+## Upgrading from 7.x to 8.0
+
+The bundle class has moved, so that Symfony Flex can register it. Change it in `config/bundles.php`:
+
+```diff
+-Pierotto\DomainEventBundle\Infrastructure\Symfony\DomainEventBundle::class => ['all' => true],
++Pierotto\DomainEventBundle\DomainEventBundle::class => ['all' => true],
 ```
 
 ## Upgrading from 6.x to 7.0

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Pierotto\DomainEventBundle\Infrastructure\Symfony\DependencyInjection;
+namespace Pierotto\DomainEventBundle\DependencyInjection;
 
 use Pierotto\DomainEventBundle\Application\Publisher\EventAggregatorInterface;
 use Pierotto\DomainEventBundle\Infrastructure\Event\EventAggregator;
