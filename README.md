@@ -181,6 +181,21 @@ docker compose run --rm php composer phpstan
 docker compose run --rm php composer cs-fix
 ```
 
+## Upgrading from 8.x to 9.0
+
+`AggregateRootInterface::getObjectId()` returns `?string` instead of `string|int|\Stringable|null`. Change the entities that return anything else, and keep `null` as `null`, a plain cast would turn it into an empty string:
+
+```diff
+-public function getObjectId(): ?int
++public function getObjectId(): ?string
+ {
+-    return $this->id;
++    return null === $this->id ? null : (string) $this->id;
+ }
+```
+
+`DomainEvent::$id` is `?string` too, so convert the ID the same way if you create a `DomainEvent` yourself.
+
 ## Upgrading from 7.x to 8.0
 
 The bundle class has moved, so that Symfony Flex can register it. Change it in `config/bundles.php`:
