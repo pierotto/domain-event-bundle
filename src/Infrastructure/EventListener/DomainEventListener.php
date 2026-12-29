@@ -64,7 +64,7 @@ class DomainEventListener
 
         foreach ($this->eventPublisher->popEvents() as $domainEvent) {
             $emittedDomainEvent = new EmittedDomainEvent(
-                objectId: null === $domainEvent->id ? null : (string) $domainEvent->id,
+                objectId: $domainEvent->id,
                 event: $domainEvent->event,
                 occurredOn: $domainEvent->occurredOn,
                 locale: $this->localeContext->get(),

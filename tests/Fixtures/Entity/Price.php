@@ -32,9 +32,9 @@ class Price implements EntityWithIdInterface, AggregateRootInterface
         $this->raise($this->product, new ProductPriceCreatedEvent());
     }
 
-    public function getObjectId(): string|int|\Stringable|null
+    public function getObjectId(): ?string
     {
-        return $this->id;
+        return (string) $this->id;
     }
 
     public function getId(): int

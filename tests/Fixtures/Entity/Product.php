@@ -39,9 +39,9 @@ class Product implements EntityWithIdInterface, AggregateRootInterface
         $this->prices = new ArrayCollection();
     }
 
-    public function getObjectId(): string|int|\Stringable|null
+    public function getObjectId(): ?string
     {
-        return $this->id;
+        return (string) $this->id;
     }
 
     public function callPostPersistEvents(): void

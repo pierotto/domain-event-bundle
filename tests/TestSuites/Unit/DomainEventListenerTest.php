@@ -41,7 +41,7 @@ class DomainEventListenerTest extends TestCase
         );
 
         $publisher = new EventPublisher();
-        foreach ([1, 2, 3] as $id) {
+        foreach (['1', '2', '3'] as $id) {
             $publisher->publish(new DomainEvent(
                 $id,
                 self::createStub(AggregateRootInterface::class),

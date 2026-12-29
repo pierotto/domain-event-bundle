@@ -10,7 +10,7 @@ use Pierotto\DomainEventBundle\Domain\Event\EventInterface;
 class DomainEvent
 {
     public function __construct(
-        public readonly string|int|\Stringable|null $id,
+        public readonly ?string $id,
         public readonly AggregateRootInterface $entity,
         public readonly EventInterface $event,
         public readonly \DateTimeImmutable $occurredOn = new \DateTimeImmutable(),
