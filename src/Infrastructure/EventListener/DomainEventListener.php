@@ -10,6 +10,7 @@ use Doctrine\ORM\Event\PostUpdateEventArgs;
 use Doctrine\ORM\Event\PreRemoveEventArgs;
 use Pierotto\DomainEventBundle\Application\Event\EmittedDomainEvent;
 use Pierotto\DomainEventBundle\Domain\Aggregate\AggregateRootInterface;
+use Pierotto\DomainEventBundle\Infrastructure\Doctrine\AfterCommitConnection;
 use Pierotto\DomainEventBundle\Infrastructure\Event\DomainEvent;
 use Pierotto\DomainEventBundle\Infrastructure\Event\EventPublisher;
 use Pierotto\DomainEventBundle\Infrastructure\Http\Request\LocaleContext;
@@ -59,7 +60,8 @@ class DomainEventListener
 
     public function postFlush(PostFlushEventArgs $event): void
     {
-        $isInsideOuterTransaction = $event->getObjectManager()->getConnection()->isTransactionActive();
+        $connection = $event->getObjectManager()->getConnection();
+        $isInsideOuterTransaction = $connection->isTransactionActive();
         $firstFailure = null;
 
         foreach ($this->eventPublisher->popEvents() as $domainEvent) {
@@ -69,6 +71,14 @@ class DomainEventListener
                 occurredOn: $domainEvent->occurredOn,
                 locale: $this->localeContext->get(),
             );
+
+            if ($isInsideOuterTransaction && $connection instanceof AfterCommitConnection) {
+                $connection->afterCommit(function () use ($emittedDomainEvent): void {
+                    $this->eventDispatcher->dispatch($emittedDomainEvent);
+                });
+
+                continue;
+            }
 
             try {
                 $this->eventDispatcher->dispatch($emittedDomainEvent);

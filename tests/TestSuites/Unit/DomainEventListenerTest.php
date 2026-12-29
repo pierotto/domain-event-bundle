@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Pierotto\DomainEventBundle\Tests\TestSuites\Unit;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PostFlushEventArgs;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use Pierotto\DomainEventBundle\Application\Event\EmittedDomainEvent;
 use Pierotto\DomainEventBundle\Domain\Aggregate\AggregateRootInterface;
+use Pierotto\DomainEventBundle\Infrastructure\Doctrine\AfterCommitConnection;
 use Pierotto\DomainEventBundle\Infrastructure\Event\DomainEvent;
 use Pierotto\DomainEventBundle\Infrastructure\Event\EventPublisher;
 use Pierotto\DomainEventBundle\Infrastructure\EventListener\DomainEventListener;
@@ -21,6 +24,50 @@ use Symfony\Component\HttpFoundation\RequestStack;
 
 class DomainEventListenerTest extends TestCase
 {
+    #[RequiresPhpExtension('pdo_sqlite')]
+    public function testItDefersUntilTheOutermostCommitAndDiscardsRollbacks(): void
+    {
+        $connection = DriverManager::getConnection([
+            'driver' => 'pdo_sqlite',
+            'memory' => true,
+            'wrapperClass' => AfterCommitConnection::class,
+        ]);
+        $entityManager = self::createStub(EntityManagerInterface::class);
+        $entityManager->method('getConnection')->willReturn($connection);
+        $dispatcher = new EventDispatcher();
+        $dispatched = [];
+        $dispatcher->addListener(EmittedDomainEvent::class, static function (EmittedDomainEvent $event) use (&$dispatched, $connection): void {
+            self::assertFalse($connection->isTransactionActive());
+            $dispatched[] = $event->getObjectId();
+        });
+
+        $publisher = new EventPublisher();
+        $listener = new DomainEventListener(new LocaleContext(new RequestStack(), 'en'), $dispatcher, $publisher);
+        $flush = static function (string $id) use ($publisher, $listener, $entityManager): void {
+            $publisher->publish(new DomainEvent($id, self::createStub(AggregateRootInterface::class), new ProductCreatedEvent()));
+            $listener->postFlush(new PostFlushEventArgs($entityManager));
+        };
+
+        $flush('immediate');
+        $connection->beginTransaction();
+        $flush('rolled back');
+        $connection->rollBack();
+
+        $connection->beginTransaction();
+        $flush('outer');
+        $connection->beginTransaction();
+        $flush('savepoint');
+        $connection->rollBack();
+        $connection->beginTransaction();
+        $flush('nested');
+        $connection->commit();
+        $flush('last');
+        self::assertSame(['immediate'], $dispatched);
+
+        $connection->commit();
+        self::assertSame(['immediate', 'outer', 'nested', 'last'], $dispatched);
+    }
+
     /**
      * @param list<string> $expectedIds
      */

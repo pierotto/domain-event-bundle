@@ -3,6 +3,7 @@ doctrine:
     connections:
       default:
         driver: 'pdo_pgsql'
+        wrapper_class: Pierotto\DomainEventBundle\Infrastructure\Doctrine\AfterCommitConnection
         url: '%env(resolve:DATABASE_URL)%'
   orm:
     mappings:

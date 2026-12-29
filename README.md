@@ -130,9 +130,24 @@ class EmittedDomainEventSubscriber implements EventSubscriberInterface
 
 After a successful `flush()`, a new `EmittedDomainEvent` is dispatched for each raised event. Events of a failed `flush()`, or of changes discarded by `EntityManager::clear()`, are never dispatched.
 
-**The events are dispatched after the flush, not after the commit of an outer transaction.** When you call `flush()` inside `beginTransaction()` or `wrapInTransaction()`, the listeners run before the commit, so a later rollback does not take back what they have already done. Keep side effects that must not survive a rollback (e-mails, calls to other systems) out of synchronous listeners in that case.
+**By default, events are dispatched after the flush, not after the commit of an outer transaction.** When you call `flush()` inside `beginTransaction()` or `wrapInTransaction()`, the listeners run before the commit, so a later rollback does not take back what they have already done. Keep side effects that must not survive a rollback (e-mails, calls to other systems) out of synchronous listeners in that case.
 
 When a listener throws, the remaining events are still dispatched and the first exception is thrown at the end. Inside an outer transaction the dispatch stops at once, because the exception usually rolls the transaction back.
+
+To defer dispatch until the **outermost transaction commits**, opt in on the relevant Doctrine DBAL connection:
+
+```yaml
+# config/packages/doctrine.yaml
+doctrine:
+    dbal:
+        connections:
+            default:
+                wrapper_class: Pierotto\DomainEventBundle\Infrastructure\Doctrine\AfterCommitConnection
+```
+
+A nested commit passes its events to the enclosing transaction. Rolling back a transaction discards its events. Use DBAL transaction methods for nesting, as manual SQL savepoints are not tracked. A flush outside a transaction still dispatches immediately. This option uses the connection's wrapper slot and keeps events in memory.
+
+Once the outer transaction has committed, a listener failure goes to the PHP error log and the remaining events are dispatched. Both `Connection::transactional()` and `EntityManager::wrapInTransaction()` return normally because the changes are already committed.
 
 The package does not include further processing of the event. The event can be processed arbitrarily, e.g. by queuing it with RabbitMQ. For possible serialization, the package contains a normalizer and a denormalizer, which is responsible for the correct storage of your event, which implements `EventInterface`. The events collected in an `AbstractAggregatedEvent` are not serialized, only the event that holds them is.
 
