@@ -145,7 +145,9 @@ doctrine:
                 wrapper_class: Pierotto\DomainEventBundle\Infrastructure\Doctrine\AfterCommitConnection
 ```
 
-A nested commit passes its events to the enclosing transaction. Rolling back a transaction discards its events. Use DBAL transaction methods for nesting, as manual SQL savepoints are not tracked. A flush outside a transaction still dispatches immediately. This option uses the connection's wrapper slot and keeps events in memory. A listener failure after commit cannot roll back the database changes.
+A nested commit passes its events to the enclosing transaction. Rolling back a transaction discards its events. Use DBAL transaction methods for nesting, as manual SQL savepoints are not tracked. A flush outside a transaction still dispatches immediately. This option uses the connection's wrapper slot and keeps events in memory.
+
+Once the outer transaction has committed, a listener failure goes to the PHP error log and the remaining events are dispatched. Both `Connection::transactional()` and `EntityManager::wrapInTransaction()` return normally because the changes are already committed.
 
 The package does not include further processing of the event. The event can be processed arbitrarily, e.g. by queuing it with RabbitMQ. For possible serialization, the package contains a normalizer and a denormalizer, which is responsible for the correct storage of your event, which implements `EventInterface`. The events collected in an `AbstractAggregatedEvent` are not serialized, only the event that holds them is.
 

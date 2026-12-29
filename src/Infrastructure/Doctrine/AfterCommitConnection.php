@@ -30,7 +30,6 @@ final class AfterCommitConnection extends Connection
 
         parent::commit();
 
-        $firstFailure = null;
         foreach ($pending as $dispatch) {
             if ($level > 1) {
                 $this->pending[$level - 1][] = $dispatch;
@@ -41,12 +40,9 @@ final class AfterCommitConnection extends Connection
             try {
                 $dispatch();
             } catch (\Throwable $throwable) {
-                $firstFailure ??= $throwable;
+                // DBAL and the ORM must see the successful commit even if a listener fails.
+                \error_log(\sprintf('After-commit listener failed (%s): %s', $throwable::class, $throwable->getMessage()));
             }
-        }
-
-        if (null !== $firstFailure) {
-            throw $firstFailure;
         }
     }
 
