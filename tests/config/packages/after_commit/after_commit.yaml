@@ -1,0 +1,36 @@
+services:
+  # FrameworkBundle leaves the clock out when its package is installed only for development.
+  Psr\Clock\ClockInterface:
+    class: Symfony\Component\Clock\NativeClock
+  logger:
+    class: Symfony\Component\ErrorHandler\BufferingLogger
+    public: true
+
+domain_event:
+  dispatch_after_commit: true
+
+doctrine:
+  dbal:
+    default_connection: default
+    connections:
+      default:
+        logging: false
+        wrapper_class: Pierotto\SymfonyCore\Infrastructure\Orm\Transaction\AfterCommitConnection
+      other:
+        logging: false
+        url: '%env(resolve:DATABASE_URL)%'
+        wrapper_class: Pierotto\SymfonyCore\Infrastructure\Orm\Transaction\AfterCommitConnection
+      unavailable:
+        url: '%env(MISSING_DATABASE_URL)%'
+  orm:
+    default_entity_manager: default
+    entity_managers:
+      other:
+        connection: other
+        mappings:
+          App:
+            is_bundle: false
+            type: attribute
+            dir: '%kernel.project_dir%/tests/Fixtures/Entity'
+            prefix: 'Pierotto\DomainEventBundle\Tests\Fixtures\Entity'
+            alias: App

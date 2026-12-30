@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Pierotto\DomainEventBundle\Infrastructure\EventListener;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\OnClearEventArgs;
 use Doctrine\ORM\Event\PostFlushEventArgs;
 use Doctrine\ORM\Event\PostPersistEventArgs;
 use Doctrine\ORM\Event\PostUpdateEventArgs;
 use Doctrine\ORM\Event\PreRemoveEventArgs;
 use Pierotto\DomainEventBundle\Application\Event\EmittedDomainEvent;
 use Pierotto\DomainEventBundle\Domain\Aggregate\AggregateRootInterface;
+use Pierotto\DomainEventBundle\Infrastructure\Event\AfterCommitDispatcher;
 use Pierotto\DomainEventBundle\Infrastructure\Event\DomainEvent;
 use Pierotto\DomainEventBundle\Infrastructure\Event\EventPublisher;
 use Pierotto\DomainEventBundle\Infrastructure\Http\Request\LocaleContext;
@@ -21,6 +24,7 @@ class DomainEventListener
         private readonly LocaleContext $localeContext,
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly EventPublisher $eventPublisher,
+        private readonly ?AfterCommitDispatcher $afterCommitDispatcher = null,
     ) {
     }
 
@@ -32,7 +36,7 @@ class DomainEventListener
         }
 
         $entity->callPostPersistEvents();
-        $this->keepEvents($entity);
+        $this->keepEvents($entity, $event->getObjectManager());
     }
 
     public function postUpdate(PostUpdateEventArgs $event): void
@@ -43,7 +47,7 @@ class DomainEventListener
         }
 
         $entity->callPostUpdateEvents();
-        $this->keepEvents($entity);
+        $this->keepEvents($entity, $event->getObjectManager());
     }
 
     public function preRemove(PreRemoveEventArgs $event): void
@@ -54,21 +58,26 @@ class DomainEventListener
         }
 
         $entity->callPostRemoveEvents();
-        $this->keepEvents($entity);
+        $this->keepEvents($entity, $event->getObjectManager());
     }
 
     public function postFlush(PostFlushEventArgs $event): void
     {
-        $isInsideOuterTransaction = $event->getObjectManager()->getConnection()->isTransactionActive();
+        $entityManager = $event->getObjectManager();
+        if (null !== $this->afterCommitDispatcher) {
+            $this->afterCommitDispatcher->dispatch(
+                \array_map($this->createEmittedEvent(...), $this->eventPublisher->popEvents($entityManager)),
+                $entityManager->getConnection(),
+            );
+
+            return;
+        }
+
+        $isInsideOuterTransaction = $entityManager->getConnection()->isTransactionActive();
         $firstFailure = null;
 
         foreach ($this->eventPublisher->popEvents() as $domainEvent) {
-            $emittedDomainEvent = new EmittedDomainEvent(
-                objectId: $domainEvent->id,
-                event: $domainEvent->event,
-                occurredOn: $domainEvent->occurredOn,
-                locale: $this->localeContext->get(),
-            );
+            $emittedDomainEvent = $this->createEmittedEvent($domainEvent);
 
             try {
                 $this->eventDispatcher->dispatch($emittedDomainEvent);
@@ -86,12 +95,22 @@ class DomainEventListener
         }
     }
 
-    public function onClear(): void
+    public function onClear(OnClearEventArgs $event): void
     {
-        $this->eventPublisher->popEvents();
+        $this->eventPublisher->popEvents(null === $this->afterCommitDispatcher ? null : $event->getObjectManager());
     }
 
-    private function keepEvents(AggregateRootInterface $entity): void
+    private function createEmittedEvent(DomainEvent $domainEvent): EmittedDomainEvent
+    {
+        return new EmittedDomainEvent(
+            objectId: $domainEvent->id,
+            event: $domainEvent->event,
+            occurredOn: $domainEvent->occurredOn,
+            locale: $this->localeContext->get(),
+        );
+    }
+
+    private function keepEvents(AggregateRootInterface $entity, EntityManagerInterface $entityManager): void
     {
         foreach ($entity->popEvents() as $raisedEvent) {
             $domainEvent = new DomainEvent(
@@ -101,7 +120,7 @@ class DomainEventListener
                 occurredOn: $raisedEvent->occurredOn,
             );
 
-            $this->eventPublisher->publish($domainEvent);
+            $this->eventPublisher->publish($domainEvent, null === $this->afterCommitDispatcher ? null : $entityManager);
         }
     }
 }
