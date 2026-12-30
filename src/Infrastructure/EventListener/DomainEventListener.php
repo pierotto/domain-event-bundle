@@ -10,6 +10,7 @@ use Doctrine\ORM\Event\PostUpdateEventArgs;
 use Doctrine\ORM\Event\PreRemoveEventArgs;
 use Pierotto\DomainEventBundle\Application\Event\EmittedDomainEvent;
 use Pierotto\DomainEventBundle\Domain\Aggregate\AggregateRootInterface;
+use Pierotto\DomainEventBundle\Infrastructure\Event\AfterCommitDispatcher;
 use Pierotto\DomainEventBundle\Infrastructure\Event\DomainEvent;
 use Pierotto\DomainEventBundle\Infrastructure\Event\EventPublisher;
 use Pierotto\DomainEventBundle\Infrastructure\Http\Request\LocaleContext;
@@ -21,6 +22,7 @@ class DomainEventListener
         private readonly LocaleContext $localeContext,
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly EventPublisher $eventPublisher,
+        private readonly ?AfterCommitDispatcher $afterCommitDispatcher = null,
     ) {
     }
 
@@ -59,17 +61,28 @@ class DomainEventListener
 
     public function postFlush(PostFlushEventArgs $event): void
     {
-        $isInsideOuterTransaction = $event->getObjectManager()->getConnection()->isTransactionActive();
-        $firstFailure = null;
+        $connection = $event->getObjectManager()->getConnection();
+        $emittedDomainEvents = [];
 
         foreach ($this->eventPublisher->popEvents() as $domainEvent) {
-            $emittedDomainEvent = new EmittedDomainEvent(
+            $emittedDomainEvents[] = new EmittedDomainEvent(
                 objectId: $domainEvent->id,
                 event: $domainEvent->event,
                 occurredOn: $domainEvent->occurredOn,
                 locale: $this->localeContext->get(),
             );
+        }
 
+        if (null !== $this->afterCommitDispatcher) {
+            $this->afterCommitDispatcher->dispatch($emittedDomainEvents, $connection);
+
+            return;
+        }
+
+        $isInsideOuterTransaction = $connection->isTransactionActive();
+        $firstFailure = null;
+
+        foreach ($emittedDomainEvents as $emittedDomainEvent) {
             try {
                 $this->eventDispatcher->dispatch($emittedDomainEvent);
             } catch (\Throwable $throwable) {

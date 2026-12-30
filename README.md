@@ -26,7 +26,7 @@ return [
 ];
 ```
 
-The bundle has no configuration of its own. Outside of a request, events carry the `default_locale` of the framework.
+The bundle works without any configuration, the only option is [`dispatch_after_commit`](#dispatching-after-the-commit). Outside of a request, events carry the `default_locale` of the framework.
 
 ## Usage
 
@@ -130,11 +130,53 @@ class EmittedDomainEventSubscriber implements EventSubscriberInterface
 
 After a successful `flush()`, a new `EmittedDomainEvent` is dispatched for each raised event. Events of a failed `flush()`, or of changes discarded by `EntityManager::clear()`, are never dispatched.
 
-**The events are dispatched after the flush, not after the commit of an outer transaction.** When you call `flush()` inside `beginTransaction()` or `wrapInTransaction()`, the listeners run before the commit, so a later rollback does not take back what they have already done. Keep side effects that must not survive a rollback (e-mails, calls to other systems) out of synchronous listeners in that case.
+**The events are dispatched after the flush, not after the commit of an outer transaction.** When you call `flush()` inside `beginTransaction()` or `wrapInTransaction()`, the listeners run before the commit, so a later rollback does not take back what they have already done. Keep side effects that must not survive a rollback (e-mails, calls to other systems) out of synchronous listeners in that case, or [dispatch after the commit](#dispatching-after-the-commit).
 
 When a listener throws, the remaining events are still dispatched and the first exception is thrown at the end. Inside an outer transaction the dispatch stops at once, because the exception usually rolls the transaction back.
 
 The package does not include further processing of the event. The event can be processed arbitrarily, e.g. by queuing it with RabbitMQ. For possible serialization, the package contains a normalizer and a denormalizer, which is responsible for the correct storage of your event, which implements `EventInterface`. The events collected in an `AbstractAggregatedEvent` are not serialized, only the event that holds them is.
+
+### Dispatching after the commit
+
+Events can wait for the commit of the outermost transaction. The waiting is done by [`pierotto/symfony-core`](https://github.com/pierotto/symfony-core), which is needed only for this option:
+
+```bash
+composer require "pierotto/symfony-core:^2.16"
+```
+
+Register its `SymfonyCoreBundle` and turn the option on:
+
+```yaml
+# config/packages/domain_event.yaml
+domain_event:
+    dispatch_after_commit: true
+
+# config/packages/doctrine.yaml
+doctrine:
+    dbal:
+        wrapper_class: Pierotto\SymfonyCore\Infrastructure\Orm\Transaction\AfterCommitConnection
+        # with several connections: connections.<name>.wrapper_class
+```
+
+Every connection used by an entity manager needs the wrapper. When it or the package is missing, the container does not build.
+
+| | Off (default) | On |
+|---|---|---|
+| `flush()` without an outer transaction | right after the flush | the same |
+| `flush()` inside a transaction | right after the flush, before the commit | after the commit of the outermost transaction, in the order of the flushes |
+| rollback of the outermost transaction | already dispatched | discarded |
+| rollback of an inner transaction | already dispatched | only events flushed in it are discarded |
+| a listener throws | the caller of `flush()` gets the exception | it is logged as an error with the event and the ID, other events are dispatched, the caller never learns about it |
+
+The locale and the time of an event are the same in both cases, a change of the locale between the flush and the commit does not matter.
+
+Before you turn it on, check your synchronous listeners:
+
+- They no longer run in the outer transaction and their exception never stops the caller, not even without one. A listener that validates or has to be saved together with the change does not belong here.
+- They must not save with the entity manager. A failure is only logged, and the caller does not learn that its entities were detached. Send a message to a queue instead.
+- Events wait only in memory. When the process dies right after the commit, they are lost. If your listener sends a message to a Messenger transport in the same database, keep the option off: the message is then saved in the same transaction as the change.
+
+The rest, such as unsupported connections and tests that run inside a transaction, is described in [Work after the commit](https://github.com/pierotto/symfony-core#work-after-the-commit).
 
 ### When can the event be triggered?
 
