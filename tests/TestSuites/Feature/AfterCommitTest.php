@@ -10,6 +10,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Pierotto\DomainEventBundle\Application\Event\EmittedDomainEvent;
 use Pierotto\DomainEventBundle\Tests\Event\ProductCreatedEvent;
 use Pierotto\DomainEventBundle\Tests\Event\ProductNameChangedEvent;
+use Pierotto\DomainEventBundle\Tests\Event\ProductRemovedEvent;
 use Pierotto\DomainEventBundle\Tests\Fixtures\Entity\Product;
 use Pierotto\DomainEventBundle\Tests\TestSuites\BaseFeatureTestCase;
 use Symfony\Component\ErrorHandler\BufferingLogger;
@@ -191,6 +192,28 @@ class AfterCommitTest extends BaseFeatureTestCase
         $other->getConnection()->commit();
 
         $this->assertDispatched([$id]);
+    }
+
+    public function testAnotherEntityManagerDoesNotTakeEvents(): void
+    {
+        /** @var EntityManagerInterface $other */
+        $other = $this->registry()->getManager('other');
+        $product = $this->em->find(Product::class, $this->save());
+        \assert(null !== $product);
+        $removals = 0;
+        $this->listen(static function (EmittedDomainEvent $event) use (&$removals): void {
+            $removals += (int) ($event->getEvent() instanceof ProductRemovedEvent);
+        });
+
+        $this->em->getConnection()->beginTransaction();
+        $this->em->remove($product);
+        $other->flush();
+        $other->clear();
+        $this->em->flush();
+        $this->assertSame(0, $removals);
+        $this->em->getConnection()->commit();
+
+        $this->assertSame(1, $removals);
     }
 
     private function save(string $name = 'Product', ?EntityManagerInterface $entityManager = null): string

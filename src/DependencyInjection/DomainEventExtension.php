@@ -37,8 +37,7 @@ class DomainEventExtension extends Extension
         if ($config['dispatch_after_commit']) {
             $container->register(AfterCommitDispatcher::class)
                 ->setArgument('$afterCommit', new Reference(AfterCommitInterface::class))
-                ->setArgument('$eventDispatcher', new Reference(EventDispatcherInterface::class))
-                ->setArgument('$connectionRegistry', new Reference('doctrine'));
+                ->setArgument('$eventDispatcher', new Reference(EventDispatcherInterface::class));
 
             $listener->setArgument('$afterCommitDispatcher', new Reference(AfterCommitDispatcher::class));
         }

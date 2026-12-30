@@ -14,10 +14,14 @@ doctrine:
     default_connection: default
     connections:
       default:
+        logging: false
         wrapper_class: Pierotto\SymfonyCore\Infrastructure\Orm\Transaction\AfterCommitConnection
       other:
+        logging: false
         url: '%env(resolve:DATABASE_URL)%'
         wrapper_class: Pierotto\SymfonyCore\Infrastructure\Orm\Transaction\AfterCommitConnection
+      unavailable:
+        url: '%env(MISSING_DATABASE_URL)%'
   orm:
     default_entity_manager: default
     entity_managers:
